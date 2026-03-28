@@ -1,6 +1,6 @@
 // ============================================================
 // BNHS GRADE PORTAL — ADMIN WEB APP
-// Version: 1.0
+// Version: 1.1
 // Deployed from: Central Accounts Sheet — Apps Script
 // Deploy as: Web App — Execute as Me — Anyone with access
 //
@@ -20,29 +20,29 @@
 // ============================================================
 
 // ── Constants ─────────────────────────────────────────────────
-const ADMIN_SALT         = 'admin_bnhs';
-const ADMIN_PIN_HASH     = '0104469f83c0b8c4e0f099357629db331d3ab6a8d470ef8046e973bfae3fd272';
-const PORTAL_SALT        = 'baganga_nhs_2025';
+const ADMIN_SALT = 'admin_bnhs';
+const ADMIN_PIN_HASH = '0104469f83c0b8c4e0f099357629db331d3ab6a8d470ef8046e973bfae3fd272';
+const PORTAL_SALT = 'baganga_nhs_2025';
 const CENTRAL_SHEET_NAME = 'Accounts';
 
 // JHS Subjects (Grade 7-10)
 const JHS_SUBJECTS = [
-  { name: 'Mathematics',                          prefix: 'Math'      },
-  { name: 'Science',                              prefix: 'Science'   },
-  { name: 'English',                              prefix: 'English'   },
-  { name: 'Filipino',                             prefix: 'Filipino'  },
-  { name: 'Araling Panlipunan',                   prefix: 'AP'        },
-  { name: 'Edukasyon sa Pagpapakatao',             prefix: 'EsP'       },
-  { name: 'Technology and Livelihood Education',   prefix: 'TLE'       },
-  { name: 'Music and Arts',                        prefix: 'MusicArts' },
-  { name: 'PE and Health',                         prefix: 'PEHealth'  },
+  { name: 'Mathematics', prefix: 'Math' },
+  { name: 'Science', prefix: 'Science' },
+  { name: 'English', prefix: 'English' },
+  { name: 'Filipino', prefix: 'Filipino' },
+  { name: 'Araling Panlipunan', prefix: 'AP' },
+  { name: 'Edukasyon sa Pagpapakatao', prefix: 'EsP' },
+  { name: 'Technology and Livelihood Education', prefix: 'TLE' },
+  { name: 'Music and Arts', prefix: 'MusicArts' },
+  { name: 'PE and Health', prefix: 'PEHealth' },
 ];
 
 // Section registry
 const SECTION_REGISTRY = {
-  7:  ['Courage', 'Piety'],
-  8:  ['Agila', 'Kalapati'],
-  9:  ['Jacinto', 'Malvar'],
+  7: ['Courage', 'Piety'],
+  8: ['Agila', 'Kalapati'],
+  9: ['Jacinto', 'Malvar'],
   10: ['Baltazar', 'Bonifacio'],
   11: ['Unity', 'Valor'],
   12: ['Duterte', 'Marcos'],
@@ -86,16 +86,14 @@ function verifyPin(pin) {
 
 // ── getSections ───────────────────────────────────────────────
 function getSections() {
-  // Also read any custom sections from the Registry sheet
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let customSections = {};
-
   try {
     const regSheet = ss.getSheetByName('SectionRegistry');
     if (regSheet) {
       const data = regSheet.getDataRange().getValues();
       for (let i = 1; i < data.length; i++) {
-        const grade   = parseInt(data[i][0]);
+        const grade = parseInt(data[i][0]);
         const section = String(data[i][1]).trim();
         if (grade && section) {
           if (!customSections[grade]) customSections[grade] = [];
@@ -105,7 +103,6 @@ function getSections() {
     }
   } catch (_) {}
 
-  // Merge defaults with custom
   const merged = {};
   for (const grade of Object.keys(SECTION_REGISTRY)) {
     merged[grade] = [...SECTION_REGISTRY[grade]];
@@ -116,7 +113,6 @@ function getSections() {
       if (!merged[grade].includes(s)) merged[grade].push(s);
     }
   }
-
   return { success: true, sections: merged, subjects: JHS_SUBJECTS };
 }
 
@@ -126,7 +122,7 @@ function getTeachers() {
   let sheet = ss.getSheetByName('Teachers');
   if (!sheet) return { success: true, teachers: [] };
 
-  const data     = sheet.getDataRange().getValues();
+  const data = sheet.getDataRange().getValues();
   const teachers = [];
   for (let i = 1; i < data.length; i++) {
     const id   = String(data[i][0]).trim();
@@ -139,26 +135,22 @@ function getTeachers() {
 }
 
 function saveTeacher(params) {
-  const ss    = SpreadsheetApp.getActiveSpreadsheet();
-  let sheet   = ss.getSheetByName('Teachers');
-
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName('Teachers');
   if (!sheet) {
     sheet = ss.insertSheet('Teachers');
     sheet.appendRow(['ID', 'Name', 'Subject API URL', 'Spreadsheet ID', 'Date Added']);
     sheet.setFrozenRows(1);
   }
 
-  const name  = String(params.name || '').trim();
-  const TEMPLATE_URL = 'https://script.google.com/macros/s/AKfycbwdYC-DZR36LW1t3sXeN55MGYrUNiOIyP-ey8frG-q_8wv-Br0c7Ey6jLvxbucgE645kg/exec';
-const url  = String(params.url  || '').trim() || TEMPLATE_URL;
-  const ssId  = String(params.ssId || '').trim();
+  const name = String(params.name || '').trim();
+  const url  = String(params.url  || '').trim();
+  const ssId = String(params.ssId || '').trim();
 
   if (!name) return { success: false, error: 'Teacher name is required.' };
 
-  // Check if updating existing
   const id = params.id || Utilities.getUuid();
   const data = sheet.getDataRange().getValues();
-
   for (let i = 1; i < data.length; i++) {
     if (String(data[i][0]).trim() === id) {
       sheet.getRange(i + 1, 2).setValue(name);
@@ -168,19 +160,17 @@ const url  = String(params.url  || '').trim() || TEMPLATE_URL;
     }
   }
 
-  // New teacher
   sheet.appendRow([id, name, url, ssId, new Date()]);
   return { success: true, message: 'Teacher added.', id };
 }
 
 function deleteTeacher(params) {
-  const ss    = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = ss.getSheetByName('Teachers');
   if (!sheet) return { success: false, error: 'Teachers sheet not found.' };
 
-  const id   = String(params.id || '').trim();
+  const id = String(params.id || '').trim();
   const data = sheet.getDataRange().getValues();
-
   for (let i = 1; i < data.length; i++) {
     if (String(data[i][0]).trim() === id) {
       sheet.deleteRow(i + 1);
@@ -191,7 +181,6 @@ function deleteTeacher(params) {
 }
 
 // ── importStudents ────────────────────────────────────────────
-// params: { grade, section, subjects: [{name, prefix, teacherId}], students: [{lrn, name}] }
 function importStudents(params) {
   const grade    = parseInt(params.grade);
   const section  = String(params.section).trim();
@@ -202,15 +191,13 @@ function importStudents(params) {
   if (!grade || !section) return { success: false, error: 'Grade and section are required.' };
   if (students.length === 0) return { success: false, error: 'No students to import.' };
 
-  const ss         = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sectionKey = `Grade ${grade}-${section}`;
 
-  // ── 1. Get teachers ────────────────────────────────────────
   const teachersData = getTeachers().teachers;
-  const teacherMap   = {};
+  const teacherMap = {};
   for (const t of teachersData) teacherMap[t.id] = t;
 
-  // ── 2. Group subjects by teacher ───────────────────────────
   const teacherSubjects = {};
   for (const subj of subjects) {
     if (!subj.teacherId) continue;
@@ -218,64 +205,45 @@ function importStudents(params) {
     teacherSubjects[subj.teacherId].push(subj);
   }
 
-  // ── 3. For each teacher — create/update their spreadsheet ──
   for (const teacherId of Object.keys(teacherSubjects)) {
-    const teacher = teacherMap[teacherId];
+    const teacher  = teacherMap[teacherId];
     if (!teacher) continue;
-
     const subjList = teacherSubjects[teacherId];
-    let teacherSS;
 
-    // Get or create teacher spreadsheet
+    let teacherSS;
     if (teacher.ssId) {
-      try {
-        teacherSS = SpreadsheetApp.openById(teacher.ssId);
-      } catch (_) {
-        teacherSS = null;
-      }
+      try { teacherSS = SpreadsheetApp.openById(teacher.ssId); } catch (_) { teacherSS = null; }
     }
 
     if (!teacherSS) {
-      // Copy from template instead of creating blank
       const TEMPLATE_ID = '1trLCydGswlnO4H-Qkt0XqE_-Or7uqNanEBqHVG-jzhU';
-      const TEMPLATE_API_URL = 'https://script.google.com/macros/s/AKfycbwdYC-DZR36LW1t3sXeN55MGYrUNiOIyP-ey8frG-q_8wv-Br0c7Ey6jLvxbucgE645kg/exec';
-
-      // Copy template spreadsheet
       const templateFile = DriveApp.getFileById(TEMPLATE_ID);
       const copiedFile   = templateFile.makeCopy(`BNHS Grade Portal — ${teacher.name}`);
       const newId        = copiedFile.getId();
-      teacherSS          = SpreadsheetApp.openById(newId);
+      teacherSS = SpreadsheetApp.openById(newId);
 
-      // Update teacher record — use template API URL as default
-      saveTeacher({ pin: params.pin, id: teacherId, name: teacher.name, url: TEMPLATE_API_URL, ssId: newId });
+      saveTeacher({ pin: params.pin, id: teacherId, name: teacher.name, url: '', ssId: newId });
       teacher.ssId = newId;
-      teacher.url  = TEMPLATE_API_URL;
 
       results.push({ type: 'info', message: `Created spreadsheet for ${teacher.name} (copied from template)` });
-      results.push({ type: 'info', message: `⚠️ Open the new spreadsheet → Apps Script → Deploy as Web App → paste the URL back into Teacher record` });
+      results.push({ type: 'info', message: `⚠️ Open the new spreadsheet → Apps Script → Deploy as Web App → paste the URL back into the Teacher record` });
     }
-    // ── 4. For each subject — create/update tab ────────────
+
     for (const subj of subjList) {
       const tabName = `${subj.prefix}-Grade${grade}-${section}`;
       let tabSheet  = teacherSS.getSheetByName(tabName);
-
       if (!tabSheet) {
         tabSheet = teacherSS.insertSheet(tabName);
         tabSheet.appendRow(['LRN', 'Full name', 'Q1', 'Q2', 'Q3', 'Q4']);
         tabSheet.setFrozenRows(1);
-
-        // Format header row
         tabSheet.getRange(1, 1, 1, 6).setFontWeight('bold');
         tabSheet.setColumnWidth(1, 140);
         tabSheet.setColumnWidth(2, 220);
-
         results.push({ type: 'info', message: `Created tab: ${tabName}` });
       }
 
-      // ── 5. Paste students into tab ─────────────────────
       const existing    = tabSheet.getDataRange().getValues();
       const existingLRN = new Set(existing.slice(1).map(r => String(r[0]).trim()));
-
       let added = 0;
       for (const student of students) {
         if (existingLRN.has(student.lrn)) continue;
@@ -283,45 +251,32 @@ function importStudents(params) {
         existingLRN.add(student.lrn);
         added++;
       }
-
       results.push({
-        type:    'success',
+        type: 'success',
         message: `${tabName}: ${added} student(s) added${added < students.length ? `, ${students.length - added} already existed` : ''}`
       });
     }
 
-    // Share with teacher if email provided
     if (teacher.email) {
-      try {
-        teacherSS.addEditor(teacher.email);
-        results.push({ type: 'info', message: `Shared with ${teacher.email}` });
-      } catch (_) {}
+      try { teacherSS.addEditor(teacher.email); results.push({ type: 'info', message: `Shared with ${teacher.email}` }); } catch (_) {}
     }
   }
 
-  // ── 6. Update Central Accounts Sheet ──────────────────────
   const accountsSheet = ss.getSheetByName(CENTRAL_SHEET_NAME);
   if (!accountsSheet) {
     results.push({ type: 'error', message: 'Central Accounts Sheet not found — students not added to accounts.' });
   } else {
     const accountsData = accountsSheet.getDataRange().getValues();
     const existingLRNs = new Set(accountsData.slice(1).map(r => String(r[0]).trim()));
-
-    let accountsAdded = 0;
+    let accountsAdded  = 0;
     for (const student of students) {
       if (existingLRNs.has(student.lrn)) continue;
       accountsSheet.appendRow([student.lrn, student.name, sectionKey, '', '']);
       existingLRNs.add(student.lrn);
       accountsAdded++;
     }
-
-    // Run fillDefaultPasswords
     fillDefaultPasswordsInternal(accountsSheet);
-
-    results.push({
-      type:    'success',
-      message: `Central Accounts Sheet: ${accountsAdded} student(s) added, passwords auto-filled`
-    });
+    results.push({ type: 'success', message: `Central Accounts Sheet: ${accountsAdded} student(s) added, passwords auto-filled` });
   }
 
   return { success: true, results, sectionKey };
@@ -341,6 +296,16 @@ function fillDefaultPasswordsInternal(sheet) {
 }
 
 // ── getConfigBlock ────────────────────────────────────────────
+// URL placeholder: first 5 letters of word1 + first letter of word2,
+// uppercased. E.g. "Dela Cruz, Maria" → "YOUR_DELAC_API_URL"
+//                  "Santos, Juan"     → "YOUR_SANTOS_API_URL"
+//                  "Reyes"            → "YOUR_REYES_API_URL"
+//
+// Tab format: prefix-GradeN-Section  (matches what importStudents creates)
+// E.g. Science, Grade 9, Jacinto → "Science-Grade9-Jacinto"
+//      Araling Panlipunan         → "AP-Grade9-Jacinto"
+//      TLE                        → "TLE-Grade9-Jacinto"
+// ─────────────────────────────────────────────────────────────
 function getConfigBlock(params) {
   const grade    = parseInt(params.grade);
   const section  = String(params.section).trim();
@@ -351,17 +316,34 @@ function getConfigBlock(params) {
   for (const t of teachersData) teacherMap[t.id] = t;
 
   const sectionKey = `Grade ${grade}-${section}`;
-  const lines      = [];
 
+  const lines = [];
   lines.push(`  // ── ${sectionKey} ──`);
   lines.push(`  "${sectionKey}": [`);
 
   for (const subj of subjects) {
     if (!subj.teacherId) continue;
     const teacher = teacherMap[subj.teacherId];
-    if (!teacher || !teacher.url) continue;
+    if (!teacher) continue;
+
+    // ── Build URL placeholder from teacher name ──────────────
+    // Teacher name may be "Dela Cruz, Maria" or "Maria Dela Cruz"
+    // Strip commas, split on whitespace, take meaningful words
+    const cleanName  = teacher.name.replace(/,/g, ' ');
+    const words      = cleanName.trim().split(/\s+/).filter(w => w.length > 0);
+    const word1      = words[0] || 'Teacher';
+    const word2      = words[1] || '';
+    // Take up to 5 chars of word1 + first char of word2
+    const part1      = word1.substring(0, 5);
+    const part2      = word2.substring(0, 1);
+    // Title-case the combined slug: capitalize first letter, rest uppercase
+    const slug       = (part1 + part2).toUpperCase();
+    const urlPlaceholder = `YOUR_${slug}_API_URL`;
+
+    // ── Build tab name using prefix — matches importStudents ────
     const tabName = `${subj.prefix}-Grade${grade}-${section}`;
-    lines.push(`    { subject: "${subj.name}", url: "${teacher.url}", tab: "${tabName}" },`);
+
+    lines.push(`    { subject: "${subj.name}", url: "${urlPlaceholder}", tab: "${tabName}" },`);
   }
 
   lines.push(`  ],`);
@@ -386,9 +368,8 @@ function jsonResponse(data) {
     .createTextOutput(JSON.stringify(data))
     .setMimeType(ContentService.MimeType.JSON);
 }
-// ── Add this function to AdminWebApp.gs ───────────────────────
-// This bridges the HTML UI calls to the server-side functions
 
+// ── handleAdminRequest — bridges HTML → server functions ──────
 function handleAdminRequest(jsonStr) {
   const params = JSON.parse(jsonStr);
   const action = params.action || '';
@@ -407,11 +388,4 @@ function handleAdminRequest(jsonStr) {
   } catch (err) {
     return JSON.stringify({ success: false, error: err.message });
   }
-}
-function requestFullDriveAccess() {
-  const file = DriveApp.getRootFolder();
-  DriveApp.getFileById('1trLCydGswlnO4H-Qkt0XqE_-Or7uqNanEBqHVG-jzhU').makeCopy('test_permission_check');
-  // Clean up test copy
-  const files = DriveApp.getFilesByName('test_permission_check');
-  while(files.hasNext()) files.next().setTrashed(true);
 }
