@@ -360,8 +360,22 @@ function getConfigBlock(params) {
     if (!subj.teacherId) continue;
     const teacher = teacherMap[subj.teacherId];
     if (!teacher || !teacher.url) continue;
+    
+    // Generate short URL code: first 5 letters of first name + first letter after space
+    // Teacher name format: "LastName, FirstName MiddleName"
+    const nameParts = teacher.name.split(',');
+    let shortCode = '';
+    if (nameParts.length >= 2) {
+      const firstName = nameParts[1].trim();
+      const firstWord = firstName.split(' ')[0];
+      const firstFive = firstWord.substring(0, 5);
+      const secondLetter = firstName.length > 5 && firstName[5] !== ' ' ? firstName[5] : '';
+      // Capitalize first letter, keep rest as generated
+      shortCode = firstFive.charAt(0).toUpperCase() + firstFive.slice(1) + secondLetter.toUpperCase();
+    }
+    
     const tabName = `${subj.prefix}-Grade${grade}-${section}`;
-    lines.push(`    { subject: "${subj.name}", url: "${teacher.url}", tab: "${tabName}" },`);
+    lines.push(`    { subject: "${subj.name}", url: "${shortCode}", tab: "${tabName}" },`);
   }
 
   lines.push(`  ],`);
