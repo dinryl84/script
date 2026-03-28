@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Portal — BNHS</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --blue:#1a6fdb;--blue-dark:#1258b8;--blue-light:#e8f1fc;--blue-mid:#bcd4f7;
+  --text:#1a1e2a;--text-sub:#5a6175;--text-hint:#9099ae;
+  --border:#dde2ee;--surface:#f4f6fb;--white:#ffffff;
+  --red:#d93a3a;--red-light:#fff0f0;--red-border:#f5c0c0;
+  --green:#1a9e5c;--green-light:#edfaf3;--green-border:#a8e6c8;
+  --amber:#c47d0e;--amber-light:#fff8ec;
+}
+html,body{min-height:100%;font-family:'Plus Jakarta Sans',sans-serif;background:var(--surface);color:var(--text)}
+body{padding-bottom:40px}
+
+/* PIN */
+.pin-overlay{position:fixed;inset:0;background:var(--surface);z-index:1000;display:flex;align-items:center;justify-content:center;padding:24px}
+.pin-card{background:var(--white);border:1px solid var(--border);border-radius:20px;padding:36px 28px 32px;width:100%;max-width:340px;box-shadow:0 4px 24px rgba(26,111,219,0.10)}
+.pin-badge{width:52px;height:52px;background:var(--blue-light);border-radius:14px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px}
+.pin-badge svg{width:26px;height:26px;stroke:var(--blue);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pin-title{font-size:18px;font-weight:700;color:var(--text);text-align:center;margin-bottom:4px}
+.pin-sub{font-size:13px;color:var(--text-hint);text-align:center;margin-bottom:24px}
+.pin-dots{display:flex;justify-content:center;gap:10px;margin-bottom:20px}
+.pin-dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--border);transition:background .15s,border-color .15s}
+.pin-dot.filled{background:var(--blue);border-color:var(--blue)}
+.pin-dot.error{background:var(--red);border-color:var(--red);animation:shake .4s ease}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+.pin-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.pin-key{padding:14px;background:var(--surface);border:1.5px solid var(--border);border-radius:12px;font-family:inherit;font-size:18px;font-weight:700;color:var(--text);cursor:pointer;transition:background .15s,transform .1s;text-align:center}
+.pin-key:hover{background:var(--blue-light);border-color:var(--blue-mid)}
+.pin-key:active{transform:scale(0.94)}
+.pin-key.zero{grid-column:2}
+.pin-key.del{background:transparent;border-color:transparent;color:var(--text-hint);font-size:14px;font-weight:600}
+.pin-key.del:hover{background:var(--red-light);color:var(--red)}
+.pin-error-msg{font-size:12px;color:var(--red);text-align:center;min-height:18px;font-weight:600}
+
+/* TOP BAR */
+.top-bar{background:var(--white);border-bottom:1px solid var(--border);padding:14px 20px;position:sticky;top:0;z-index:100}
+.top-bar-inner{max-width:720px;margin:0 auto}
+.school-label{font-size:11px;font-weight:700;color:var(--blue);letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}
+.page-title{font-size:17px;font-weight:700;color:var(--text)}
+
+/* TABS */
+.tab-bar{background:var(--white);border-bottom:1px solid var(--border);position:sticky;top:57px;z-index:99;overflow-x:auto}
+.tab-bar-inner{max-width:720px;margin:0 auto;display:flex;padding:0 20px}
+.tab-btn{padding:12px 16px;border:none;background:transparent;font-family:inherit;font-size:13px;font-weight:600;color:var(--text-hint);cursor:pointer;border-bottom:2px solid transparent;transition:color .2s,border-color .2s;white-space:nowrap;flex-shrink:0}
+.tab-btn.active{color:var(--blue);border-bottom-color:var(--blue)}
+
+/* CONTENT */
+.content{max-width:720px;margin:0 auto;padding:24px 16px 0}
+.tab-panel{display:none}.tab-panel.active{display:block}
+
+/* CARDS */
+.card{background:var(--white);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:0 1px 4px rgba(0,0,0,0.04)}
+.card-title{font-size:13px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:.05em;margin-bottom:16px}
+
+/* FORM FIELDS */
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12px;font-weight:600;color:var(--text-sub);margin-bottom:5px}
+input[type=text],input[type=url],select,textarea{width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:10px;font-family:inherit;font-size:14px;color:var(--text);background:var(--white);outline:none;transition:border-color .2s,box-shadow .2s;-webkit-appearance:none}
+input[type=text]:focus,input[type=url]:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(26,111,219,0.10)}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239099ae' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:34px}
+textarea{resize:vertical;min-height:80px}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:10px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;border:none;transition:background .2s,transform .1s}
+.btn:active{transform:scale(0.97)}
+.btn-primary{background:var(--blue);color:#fff;box-shadow:0 2px 8px rgba(26,111,219,0.22)}
+.btn-primary:hover{background:var(--blue-dark)}
+.btn-secondary{background:var(--surface);color:var(--text-sub);border:1.5px solid var(--border)}
+.btn-secondary:hover{border-color:var(--blue);color:var(--blue);background:var(--blue-light)}
+.btn-danger{background:var(--red-light);color:var(--red);border:1px solid var(--red-border)}
+.btn-danger:hover{background:var(--red);color:#fff}
+.btn-success{background:var(--green);color:#fff}
+.btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+
+/* TEACHER LIST */
+.teacher-row{display:flex;align-items:center;padding:12px 0;border-bottom:1px solid var(--border);gap:12px}
+.teacher-row:last-child{border-bottom:none}
+.teacher-info{flex:1;min-width:0}
+.teacher-name{font-size:14px;font-weight:700;color:var(--text)}
+.teacher-url{font-size:11px;color:var(--text-hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.teacher-actions{display:flex;gap:6px;flex-shrink:0}
+.icon-btn{width:32px;height:32px;border:none;border-radius:8px;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s}
+.icon-btn svg{width:15px;height:15px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.icon-btn.edit svg{stroke:var(--blue)}.icon-btn.edit:hover{background:var(--blue-light)}
+.icon-btn.delete svg{stroke:var(--red)}.icon-btn.delete:hover{background:var(--red-light)}
+.empty-msg{text-align:center;padding:32px 20px;color:var(--text-hint);font-size:14px}
+
+/* FILE UPLOAD */
+.upload-zone{border:2px dashed var(--border);border-radius:12px;padding:32px 20px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;position:relative}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--blue);background:var(--blue-light)}
+.upload-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.upload-icon{width:40px;height:40px;stroke:var(--text-hint);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;margin:0 auto 12px}
+.upload-title{font-size:15px;font-weight:600;color:var(--text);margin-bottom:4px}
+.upload-sub{font-size:12px;color:var(--text-hint)}
+.upload-zone.has-file{border-color:var(--green);background:var(--green-light)}
+.upload-zone.has-file .upload-icon{stroke:var(--green)}
+.upload-zone.has-file .upload-title{color:var(--green)}
+
+/* STUDENT PREVIEW */
+.preview-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}
+.preview-table th{text-align:left;padding:8px 10px;background:var(--surface);border-bottom:1px solid var(--border);font-weight:600;color:var(--text-sub);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.preview-table td{padding:8px 10px;border-bottom:1px solid var(--border);color:var(--text)}
+.preview-table tr:last-child td{border-bottom:none}
+.preview-count{font-size:13px;font-weight:600;color:var(--green);margin-top:8px}
+
+/* SUBJECT ASSIGNMENT */
+.subject-assign-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+.subject-assign-row:last-child{border-bottom:none}
+.subject-checkbox{width:18px;height:18px;cursor:pointer;flex-shrink:0;accent-color:var(--blue)}
+.subject-label{flex:1;font-size:14px;font-weight:600;color:var(--text)}
+.subject-teacher-select{width:200px;flex-shrink:0;padding:7px 10px;font-size:13px}
+
+/* RESULTS */
+.result-item{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-radius:10px;margin-bottom:8px;font-size:13px}
+.result-item.success{background:var(--green-light);color:var(--green)}
+.result-item.error{background:var(--red-light);color:var(--red)}
+.result-item.info{background:var(--blue-light);color:var(--blue)}
+
+/* CONFIG BLOCK */
+.config-block{background:#1a1e2a;color:#e8f1fc;border-radius:12px;padding:16px;font-family:monospace;font-size:12px;line-height:1.7;overflow-x:auto;white-space:pre;margin-top:12px}
+.copy-btn{margin-top:10px}
+
+/* PROGRESS */
+.progress-wrap{margin-top:16px}
+.progress-label{font-size:13px;color:var(--text-sub);margin-bottom:6px}
+.progress-bar-bg{height:6px;background:var(--border);border-radius:6px;overflow:hidden}
+.progress-bar{height:100%;background:var(--blue);border-radius:6px;transition:width .4s}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--text);color:#fff;padding:10px 20px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:0 4px 20px rgba(0,0,0,0.2);transition:transform .3s cubic-bezier(.22,.68,0,1.2);z-index:999;white-space:nowrap}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.green{background:var(--green)}.toast.red{background:var(--red)}
+
+@media(max-width:500px){.subject-teacher-select{width:140px}}
+</style>
+</head>
+<body>
+
+<!-- PIN OVERLAY -->
+<div class="pin-overlay" id="pinOverlay">
+  <div class="pin-card">
+    <div class="pin-badge"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+    <div class="pin-title">Admin Portal</div>
+    <div class="pin-sub">Enter your 6-digit PIN</div>
+    <div class="pin-dots" id="pinDots">
+      <div class="pin-dot" id="d0"></div><div class="pin-dot" id="d1"></div>
+      <div class="pin-dot" id="d2"></div><div class="pin-dot" id="d3"></div>
+      <div class="pin-dot" id="d4"></div><div class="pin-dot" id="d5"></div>
+    </div>
+    <div class="pin-grid">
+      <button class="pin-key" onclick="pinPress('1')">1</button>
+      <button class="pin-key" onclick="pinPress('2')">2</button>
+      <button class="pin-key" onclick="pinPress('3')">3</button>
+      <button class="pin-key" onclick="pinPress('4')">4</button>
+      <button class="pin-key" onclick="pinPress('5')">5</button>
+      <button class="pin-key" onclick="pinPress('6')">6</button>
+      <button class="pin-key" onclick="pinPress('7')">7</button>
+      <button class="pin-key" onclick="pinPress('8')">8</button>
+      <button class="pin-key" onclick="pinPress('9')">9</button>
+      <button class="pin-key zero" onclick="pinPress('0')">0</button>
+      <button class="pin-key del" onclick="pinDel()">⌫ Del</button>
+    </div>
+    <div class="pin-error-msg" id="pinError"></div>
+  </div>
+</div>
+
+<!-- TOP BAR -->
+<div class="top-bar">
+  <div class="top-bar-inner">
+    <div class="school-label">Baganga NHS</div>
+    <div class="page-title">Admin Portal</div>
+  </div>
+</div>
+
+<!-- TAB BAR -->
+<div class="tab-bar">
+  <div class="tab-bar-inner">
+    <button class="tab-btn active" onclick="switchTab('teachers')">👤 Teachers</button>
+    <button class="tab-btn" onclick="switchTab('import')">📥 Import SF1</button>
+    <button class="tab-btn" onclick="switchTab('config')">⚙️ Config</button>
+  </div>
+</div>
+
+<div class="content">
+
+  <!-- ── TEACHERS TAB ── -->
+  <div class="tab-panel active" id="tab-teachers">
+
+    <div class="card">
+      <div class="card-title">Add Teacher</div>
+      <div class="field">
+        <label>Teacher full name</label>
+        <input type="text" id="tName" placeholder="e.g. Dela Cruz, Maria Santos">
+      </div>
+      <div class="field">
+  <label>Subject API URL <span style="color:var(--text-hint);font-weight:400">(pre-filled — do not change unless teacher has own deployment)</span></label>
+  <input type="url" id="tUrl" value="https://script.google.com/macros/s/AKfycbwdYC-DZR36LW1t3sXeN55MGYrUNiOIyP-ey8frG-q_8wv-Br0c7Ey6jLvxbucgE645kg/exec" style="color:var(--text-hint);font-size:12px">
+</div>
+      <div class="field">
+        <label>Spreadsheet ID (leave blank — auto-created on first import)</label>
+        <input type="text" id="tSsId" placeholder="Optional — auto-filled after first import">
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="saveTeacher()">
+          <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add Teacher
+        </button>
+      </div>
+      <div id="teacherMsg" style="margin-top:10px;font-size:13px"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Teacher List</div>
+      <div id="teacherList"><div class="empty-msg">No teachers yet. Add one above.</div></div>
+    </div>
+
+  </div>
+
+  <!-- ── IMPORT TAB ── -->
+  <div class="tab-panel" id="tab-import">
+
+    <!-- Step 1: Upload SF1 -->
+    <div class="card">
+      <div class="card-title">Step 1 — Upload SF1 File</div>
+      <div class="upload-zone" id="uploadZone">
+        <input type="file" id="sf1File" accept=".xls,.xlsx" onchange="handleFile(this)">
+        <svg class="upload-icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <div class="upload-title" id="uploadTitle">Tap to upload SF1 file</div>
+        <div class="upload-sub">.xls or .xlsx — School Form 1</div>
+      </div>
+      <div id="studentPreview" style="display:none">
+        <div class="preview-count" id="previewCount"></div>
+        <div style="max-height:200px;overflow-y:auto;margin-top:8px;border-radius:10px;border:1px solid var(--border)">
+          <table class="preview-table">
+            <thead><tr><th>#</th><th>LRN</th><th>Full Name</th></tr></thead>
+            <tbody id="previewBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: Section -->
+    <div class="card">
+      <div class="card-title">Step 2 — Select Section</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <div class="field" style="flex:1;min-width:140px;margin:0">
+          <label>Grade level</label>
+          <select id="importGrade" onchange="updateSections()">
+            <option value="">Select grade...</option>
+            <option value="7">Grade 7</option>
+            <option value="8">Grade 8</option>
+            <option value="9">Grade 9</option>
+            <option value="10">Grade 10</option>
+            <option value="11">Grade 11</option>
+            <option value="12">Grade 12</option>
+          </select>
+        </div>
+        <div class="field" style="flex:1;min-width:140px;margin:0">
+          <label>Section</label>
+          <select id="importSection">
+            <option value="">Select grade first...</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3: Assign subjects -->
+    <div class="card">
+      <div class="card-title">Step 3 — Assign Subjects to Teachers</div>
+      <div id="subjectAssign"><div class="empty-msg">Select a grade level first.</div></div>
+    </div>
+
+    <!-- Step 4: Run -->
+    <div class="card">
+      <div class="card-title">Step 4 — Import</div>
+      <p style="font-size:13px;color:var(--text-sub);margin-bottom:16px;line-height:1.6">
+        This will: create teacher spreadsheets (if needed), create subject tabs, paste all students, update the Central Accounts Sheet, and auto-fill default passwords.
+      </p>
+      <button class="btn btn-primary" onclick="runImport()" id="importBtn">
+        <svg viewBox="0 0 24 24"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
+        Run Import
+      </button>
+      <div id="importProgress" style="display:none">
+        <div class="progress-wrap">
+          <div class="progress-label" id="progressLabel">Processing...</div>
+          <div class="progress-bar-bg"><div class="progress-bar" id="progressBar" style="width:0%"></div></div>
+        </div>
+      </div>
+      <div id="importResults" style="margin-top:16px"></div>
+    </div>
+
+  </div>
+
+  <!-- ── CONFIG TAB ── -->
+  <div class="tab-panel" id="tab-config">
+
+    <div class="card">
+      <div class="card-title">Generate config.js Entry</div>
+      <p style="font-size:13px;color:var(--text-sub);margin-bottom:16px;line-height:1.6">
+        Select a section and its subject-teacher assignments to generate the config.js block. Copy and paste into your GitHub config.js file.
+      </p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+        <div class="field" style="flex:1;min-width:140px;margin:0">
+          <label>Grade level</label>
+          <select id="configGrade" onchange="updateConfigSections()">
+            <option value="">Select grade...</option>
+            <option value="7">Grade 7</option>
+            <option value="8">Grade 8</option>
+            <option value="9">Grade 9</option>
+            <option value="10">Grade 10</option>
+            <option value="11">Grade 11</option>
+            <option value="12">Grade 12</option>
+          </select>
+        </div>
+        <div class="field" style="flex:1;min-width:140px;margin:0">
+          <label>Section</label>
+          <select id="configSection">
+            <option value="">Select grade first...</option>
+          </select>
+        </div>
+      </div>
+      <div id="configSubjectAssign"><div class="empty-msg">Select a grade level first.</div></div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="generateConfig()">Generate config.js block</button>
+      </div>
+    </div>
+
+    <div class="card" id="configOutput" style="display:none">
+      <div class="card-title">Generated Block — paste into config.js</div>
+      <div class="config-block" id="configBlock"></div>
+      <div class="btn-row">
+        <button class="btn btn-secondary copy-btn" onclick="copyConfig()">
+          <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copy to clipboard
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+// ── State ─────────────────────────────────────────────────────
+const PIN_HASH   = '0104469f83c0b8c4e0f099357629db331d3ab6a8d470ef8046e973bfae3fd272';
+const PIN_SALT   = 'admin_bnhs';
+const SESSION_KEY= 'bnhs_admin_auth';
+
+const SECTIONS = {
+  7:['Courage','Piety'],
+  8:['Agila','Kalapati'],
+  9:['Jacinto','Malvar'],
+  10:['Baltazar','Bonifacio'],
+  11:['Unity','Valor'],
+  12:['Duterte','Marcos']
+};
+
+const SUBJECTS = [
+  {name:'Mathematics',                        prefix:'Math'},
+  {name:'Science',                            prefix:'Science'},
+  {name:'English',                            prefix:'English'},
+  {name:'Filipino',                           prefix:'Filipino'},
+  {name:'Araling Panlipunan',                 prefix:'AP'},
+  {name:'Edukasyon sa Pagpapakatao',          prefix:'EsP'},
+  {name:'Technology and Livelihood Education',prefix:'TLE'},
+  {name:'Music and Arts',                     prefix:'MusicArts'},
+  {name:'PE and Health',                      prefix:'PEHealth'},
+];
+
+let pinValue    = '';
+let adminPin    = '';
+let teachers    = [];
+let students    = [];
+
+// ── PIN ───────────────────────────────────────────────────────
+async function sha256(str) {
+  const buf  = new TextEncoder().encode(str);
+  const hash = await crypto.subtle.digest('SHA-256', buf);
+  return Array.from(new Uint8Array(hash)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+function updateDots() {
+  for(let i=0;i<6;i++){
+    document.getElementById('d'+i).classList.toggle('filled',i<pinValue.length);
+    document.getElementById('d'+i).classList.remove('error');
+  }
+}
+
+async function pinPress(digit) {
+  if(pinValue.length>=6) return;
+  pinValue+=digit;
+  updateDots();
+  document.getElementById('pinError').textContent='';
+  if(pinValue.length===6){
+    const hash=await sha256(pinValue+PIN_SALT);
+    if(hash===PIN_HASH){
+      adminPin=pinValue;
+      sessionStorage.setItem(SESSION_KEY,'1');
+      sessionStorage.setItem('bnhs_admin_pin',pinValue);
+      document.getElementById('pinOverlay').style.display='none';
+      init();
+    } else {
+      for(let i=0;i<6;i++){
+        document.getElementById('d'+i).classList.add('error');
+        document.getElementById('d'+i).classList.remove('filled');
+      }
+      document.getElementById('pinError').textContent='Incorrect PIN. Try again.';
+      setTimeout(()=>{pinValue='';updateDots();},800);
+    }
+  }
+}
+
+function pinDel(){
+  if(pinValue.length>0){pinValue=pinValue.slice(0,-1);updateDots();document.getElementById('pinError').textContent='';}
+}
+
+document.addEventListener('keydown',e=>{
+  if(document.getElementById('pinOverlay').style.display!=='none'){
+    if(e.key>='0'&&e.key<='9') pinPress(e.key);
+    if(e.key==='Backspace') pinDel();
+  }
+});
+
+if(sessionStorage.getItem(SESSION_KEY)==='1'){
+  adminPin=sessionStorage.getItem('bnhs_admin_pin')||'';
+  document.getElementById('pinOverlay').style.display='none';
+  init();
+}
+
+// ── Init ──────────────────────────────────────────────────────
+function init(){
+  loadTeachers();
+}
+
+// ── Tabs ──────────────────────────────────────────────────────
+function switchTab(name){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  event.target.classList.add('active');
+  if(name==='import') renderSubjectAssign('importGrade','importSection','subjectAssign');
+  if(name==='config') renderSubjectAssign('configGrade','configSection','configSubjectAssign');
+}
+
+// ── API call ──────────────────────────────────────────────────
+async function api(action, extra={}) {
+  const body = JSON.stringify({action, pin: adminPin, ...extra});
+  const res  = await google.script.run
+    .withSuccessHandler(r=>r)
+    .withFailureHandler(e=>{throw e})
+    .doPostFromUI(body);
+  return res;
+}
+
+// ── Teachers ──────────────────────────────────────────────────
+async function loadTeachers(){
+  try {
+    const data = await callServer('getTeachers',{});
+    teachers   = data.teachers || [];
+    renderTeachers();
+  } catch(e){ showToast('Could not load teachers','red'); }
+}
+
+function renderTeachers(){
+  const el = document.getElementById('teacherList');
+  if(teachers.length===0){
+    el.innerHTML='<div class="empty-msg">No teachers yet. Add one above.</div>';
+    return;
+  }
+  el.innerHTML = teachers.map(t=>`
+    <div class="teacher-row">
+      <div class="teacher-info">
+        <div class="teacher-name">${t.name}</div>
+        <div class="teacher-url">${t.url||'No API URL yet'}</div>
+      </div>
+      <div class="teacher-actions">
+        <button class="icon-btn delete" onclick="deleteTeacher('${t.id}')" title="Delete">
+          <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+        </button>
+      </div>
+    </div>`).join('');
+}
+
+async function saveTeacher(){
+  const name = document.getElementById('tName').value.trim();
+  const url  = document.getElementById('tUrl').value.trim();
+  const ssId = document.getElementById('tSsId').value.trim();
+  const msg  = document.getElementById('teacherMsg');
+
+  if(!name){ msg.textContent='Please enter the teacher name.'; msg.style.color='var(--red)'; return; }
+
+  try {
+    const res = await callServer('saveTeacher',{name,url,ssId});
+    if(res.success){
+      msg.textContent='Teacher saved!'; msg.style.color='var(--green)';
+      document.getElementById('tName').value='';
+      document.getElementById('tUrl').value='';
+      document.getElementById('tSsId').value='';
+      await loadTeachers();
+      showToast('Teacher added','green');
+    } else {
+      msg.textContent=res.error; msg.style.color='var(--red)';
+    }
+  } catch(e){ msg.textContent='Error: '+e.message; msg.style.color='var(--red)'; }
+}
+
+async function deleteTeacher(id){
+  if(!confirm('Delete this teacher?')) return;
+  try {
+    const res = await callServer('deleteTeacher',{id});
+    if(res.success){ await loadTeachers(); showToast('Teacher deleted','red'); }
+  } catch(e){ showToast('Error: '+e.message,'red'); }
+}
+
+// ── SF1 File reading ──────────────────────────────────────────
+function handleFile(input){
+  const file = input.files[0];
+  if(!file) return;
+
+  const zone = document.getElementById('uploadZone');
+  document.getElementById('uploadTitle').textContent = file.name;
+  zone.classList.add('has-file');
+
+  const reader = new FileReader();
+  reader.onload = function(e){
+    const data = new Uint8Array(e.target.result);
+    const wb   = XLSX.read(data,{type:'array'});
+    const ws   = wb.Sheets[wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+
+    students = [];
+    for(let i=0;i<rows.length;i++){
+      const lrn  = String(rows[i][0]||'').trim();
+      const name = String(rows[i][2]||'').trim();
+      if(/^\d{12}$/.test(lrn) && name && name!=='nan'){
+        students.push({lrn,name});
+      }
+    }
+
+    // Show preview
+    const preview = document.getElementById('studentPreview');
+    const body    = document.getElementById('previewBody');
+    document.getElementById('previewCount').textContent = `${students.length} students found`;
+    body.innerHTML = students.slice(0,10).map((s,i)=>`
+      <tr><td>${i+1}</td><td>${s.lrn}</td><td>${s.name}</td></tr>`).join('') +
+      (students.length>10?`<tr><td colspan="3" style="text-align:center;color:var(--text-hint);padding:8px">...and ${students.length-10} more</td></tr>`:'');
+    preview.style.display='block';
+    showToast(`${students.length} students loaded`,'green');
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// ── Section dropdowns ─────────────────────────────────────────
+function updateSections(){
+  const grade = document.getElementById('importGrade').value;
+  const sel   = document.getElementById('importSection');
+  sel.innerHTML = '<option value="">Select section...</option>';
+  if(grade && SECTIONS[grade]){
+    SECTIONS[grade].forEach(s=>{
+      const opt=document.createElement('option');
+      opt.value=s; opt.textContent=s;
+      sel.appendChild(opt);
+    });
+  }
+  renderSubjectAssign('importGrade','importSection','subjectAssign');
+}
+
+function updateConfigSections(){
+  const grade = document.getElementById('configGrade').value;
+  const sel   = document.getElementById('configSection');
+  sel.innerHTML = '<option value="">Select section...</option>';
+  if(grade && SECTIONS[grade]){
+    SECTIONS[grade].forEach(s=>{
+      const opt=document.createElement('option');
+      opt.value=s; opt.textContent=s;
+      sel.appendChild(opt);
+    });
+  }
+  renderSubjectAssign('configGrade','configSection','configSubjectAssign');
+}
+
+// ── Subject assignment UI ─────────────────────────────────────
+function renderSubjectAssign(gradeId, sectionId, containerId){
+  const container = document.getElementById(containerId);
+  if(teachers.length===0){
+    container.innerHTML='<div class="empty-msg">Add teachers first in the Teachers tab.</div>';
+    return;
+  }
+
+  const teacherOptions = teachers.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
+
+  container.innerHTML = SUBJECTS.map(s=>`
+    <div class="subject-assign-row">
+      <input type="checkbox" class="subject-checkbox" id="${containerId}-${s.prefix}" value="${s.prefix}">
+      <label class="subject-label" for="${containerId}-${s.prefix}">${s.name}</label>
+      <select class="subject-teacher-select" id="${containerId}-teacher-${s.prefix}">
+        <option value="">No teacher</option>
+        ${teacherOptions}
+      </select>
+    </div>`).join('');
+}
+
+// ── Run import ────────────────────────────────────────────────
+async function runImport(){
+  const grade   = document.getElementById('importGrade').value;
+  const section = document.getElementById('importSection').value;
+
+  if(!grade||!section){ showToast('Select grade and section first','red'); return; }
+  if(students.length===0){ showToast('Upload an SF1 file first','red'); return; }
+
+  // Collect selected subjects
+  const selectedSubjects = [];
+  for(const s of SUBJECTS){
+    const cb = document.getElementById(`subjectAssign-${s.prefix}`);
+    const tc = document.getElementById(`subjectAssign-teacher-${s.prefix}`);
+    if(cb&&cb.checked&&tc&&tc.value){
+      selectedSubjects.push({name:s.name,prefix:s.prefix,teacherId:tc.value});
+    }
+  }
+
+  if(selectedSubjects.length===0){ showToast('Select at least one subject with a teacher','red'); return; }
+
+  // Show progress
+  const btn      = document.getElementById('importBtn');
+  const progress = document.getElementById('importProgress');
+  const resultsEl= document.getElementById('importResults');
+  btn.disabled   = true;
+  progress.style.display='block';
+  resultsEl.innerHTML='';
+  setProgress(10,'Connecting to Google Sheets...');
+
+  try {
+    setProgress(40,'Importing students...');
+    const res = await callServer('importStudents',{grade,section,subjects:selectedSubjects,students});
+    setProgress(100,'Done!');
+
+    if(res.success){
+      resultsEl.innerHTML = res.results.map(r=>`
+        <div class="result-item ${r.type}">
+          ${r.type==='success'?'✅':r.type==='error'?'❌':'ℹ️'} ${r.message}
+        </div>`).join('');
+      showToast('Import complete!','green');
+    } else {
+      resultsEl.innerHTML=`<div class="result-item error">❌ ${res.error}</div>`;
+      showToast('Import failed','red');
+    }
+  } catch(e){
+    resultsEl.innerHTML=`<div class="result-item error">❌ ${e.message}</div>`;
+    showToast('Error: '+e.message,'red');
+  } finally {
+    btn.disabled=false;
+    setTimeout(()=>{ progress.style.display='none'; setProgress(0,''); },2000);
+  }
+}
+
+function setProgress(pct,label){
+  document.getElementById('progressBar').style.width=pct+'%';
+  document.getElementById('progressLabel').textContent=label;
+}
+
+// ── Generate config ───────────────────────────────────────────
+async function generateConfig(){
+  const grade   = document.getElementById('configGrade').value;
+  const section = document.getElementById('configSection').value;
+  if(!grade||!section){ showToast('Select grade and section','red'); return; }
+
+  const selectedSubjects=[];
+  for(const s of SUBJECTS){
+    const cb=document.getElementById(`configSubjectAssign-${s.prefix}`);
+    const tc=document.getElementById(`configSubjectAssign-teacher-${s.prefix}`);
+    if(cb&&cb.checked&&tc&&tc.value){
+      selectedSubjects.push({name:s.name,prefix:s.prefix,teacherId:tc.value});
+    }
+  }
+
+  if(selectedSubjects.length===0){ showToast('Select at least one subject','red'); return; }
+
+  try {
+    const res=await callServer('getConfigBlock',{grade,section,subjects:selectedSubjects});
+    if(res.success){
+      document.getElementById('configBlock').textContent=res.block;
+      document.getElementById('configOutput').style.display='block';
+      showToast('Config generated!','green');
+    }
+  } catch(e){ showToast('Error: '+e.message,'red'); }
+}
+
+function copyConfig(){
+  const text=document.getElementById('configBlock').textContent;
+  navigator.clipboard.writeText(text).then(()=>showToast('Copied!','green'));
+}
+
+// ── Server call (Apps Script) ─────────────────────────────────
+function callServer(action, params){
+  return new Promise((resolve,reject)=>{
+    google.script.run
+      .withSuccessHandler(res=>{
+        try{ resolve(typeof res==='string'?JSON.parse(res):res); }
+        catch(e){ reject(e); }
+      })
+      .withFailureHandler(reject)
+      .handleAdminRequest(JSON.stringify({action,pin:adminPin,...params}));
+  });
+}
+
+// ── Toast ─────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg,type=''){
+  const el=document.getElementById('toast');
+  el.textContent=msg;
+  el.className='toast'+(type?' '+type:'')+' show';
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove('show'),2500);
+}
+</script>
+</body>
+</html>
